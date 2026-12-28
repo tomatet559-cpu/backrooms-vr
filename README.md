@@ -8,7 +8,7 @@ Fonctionne sur casque VR (WebXR : Meta Quest, PC VR, Pico…) et sur ordinateur 
 npm install
 npm start
 ```
-Ouvrir http://localhost:3000 (deux onglets pour tester le multijoueur).
+Ouvrir https://backrooms-vr.onrender.com (deux onglets pour tester le multijoueur).
 
 ## Jouer sur casque
 WebXR exige une connexion HTTPS. Pour Quest, héberge le dossier sur un service qui supporte Node.js
