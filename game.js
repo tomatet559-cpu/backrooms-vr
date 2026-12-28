@@ -268,74 +268,139 @@ function makeLabel(name) {
   return sprite;
 }
 
+// Points d'attache des épaules (repère local du personnage)
+const SHOULDER_L = new THREE.Vector3(-0.25, 1.3, 0);
+const SHOULDER_R = new THREE.Vector3(0.25, 1.3, 0);
+
+// Place un membre (cylindre de hauteur 1) entre deux points
+function placeBetween(mesh, from, to) {
+  const dir = new THREE.Vector3().subVectors(to, from);
+  const len = dir.length();
+  mesh.position.copy(from).add(to).multiplyScalar(0.5);
+  if (len > 1e-4) mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  mesh.scale.set(1, Math.max(len, 0.001), 1);
+}
+
 function createRemote(id) {
   const info = lobbyPlayers.get(id) || { name: 'Joueur', color: '#888888' };
 
-  // Matériaux : employé de bureau des backrooms (veste jaune usée, pantalon marron)
+  // Matériaux : employé de bureau des backrooms
   const suit   = new THREE.MeshStandardMaterial({ color: 0xd9c24a, roughness: .9 });
   const pants  = new THREE.MeshStandardMaterial({ color: 0x4a3b2a, roughness: 1 });
   const shirt  = new THREE.MeshStandardMaterial({ color: 0xeeeadb, roughness: .8 });
   const tie    = new THREE.MeshStandardMaterial({ color: info.color, roughness: .6 });
-  const skin   = new THREE.MeshStandardMaterial({ color: 0xe0b48f, roughness: .8 });
+  const skin   = new THREE.MeshStandardMaterial({ color: 0xe0b48f, roughness: .75 });
   const hair   = new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 1 });
+  const shoe   = new THREE.MeshStandardMaterial({ color: 0x1e1610, roughness: .5 });
+  const glass  = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: .3, metalness: .6 });
   const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
 
   const group = new THREE.Group();
 
-  // Jambes
-  [-0.1, 0.1].forEach(x => {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.07, 0.8, 10), pants);
+  // Jambes et chaussures
+  [-0.11, 0.11].forEach(x => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.8, 12), pants);
     leg.position.set(x, 0.4, 0);
     group.add(leg);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.07, 0.24), shoe);
+    foot.position.set(x, 0.035, -0.04);
+    group.add(foot);
   });
 
-  // Torse (veste) et chemise
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.17, 0.7, 12), suit);
-  torso.position.y = 1.0;
-  torso.scale.z = 0.6;
+  // Bassin, torse (veste), épaules
+  const hips = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.15, 0.2, 12), pants);
+  hips.position.y = 0.8;
+  hips.scale.z = 0.7;
+  group.add(hips);
+
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.16, 0.6, 14), suit);
+  torso.position.y = 1.1;
+  torso.scale.z = 0.62;
   group.add(torso);
 
-  const shirtPanel = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.3, 0.02), shirt);
-  shirtPanel.position.set(0, 1.2, -0.11);
-  group.add(shirtPanel);
-
-  const tiePiece = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.35, 0.02), tie);
-  tiePiece.position.set(0, 1.1, -0.13);
-  group.add(tiePiece);
-
-  // Tête : visage, yeux, cheveux
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 16), skin);
-  head.position.y = 1.5;
-  group.add(head);
-
-  [-0.055, 0.055].forEach(x => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), eyeMat);
-    eye.position.set(x, 0.02, -0.14);
-    head.add(eye);
+  [SHOULDER_L, SHOULDER_R].forEach(p => {
+    const sh = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), suit);
+    sh.position.copy(p);
+    group.add(sh);
   });
 
+  // Col de chemise, cravate, revers
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.1, 12), shirt);
+  collar.position.set(0, 1.44, 0);
+  collar.scale.z = 0.6;
+  group.add(collar);
+
+  const shirtPanel = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.36, 0.02), shirt);
+  shirtPanel.position.set(0, 1.2, -0.12);
+  group.add(shirtPanel);
+
+  const knot = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.05, 0.025), tie);
+  knot.position.set(0, 1.36, -0.13);
+  group.add(knot);
+  const tiePiece = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.32, 0.02), tie);
+  tiePiece.position.set(0, 1.18, -0.135);
+  tiePiece.rotation.x = 0.04;
+  group.add(tiePiece);
+
+  // Cou
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.065, 0.14, 12), skin);
+  neck.position.y = 1.5;
+  group.add(neck);
+
+  // Tête : ovale, nez, yeux, lunettes, cheveux
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 24, 18), skin);
+  head.scale.set(0.92, 1.12, 1);
+  head.position.y = 1.64;
+  group.add(head);
+
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), skin);
+  nose.position.set(0, -0.02, -0.14);
+  head.add(nose);
+
+  [-0.052, 0.052].forEach(x => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), eyeMat);
+    eye.position.set(x, 0.025, -0.125);
+    head.add(eye);
+
+    const lens = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 8, 18), glass);
+    lens.position.set(x, 0.025, -0.13);
+    head.add(lens);
+  });
+
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.006, 0.006), glass);
+  bridge.position.set(0, 0.025, -0.135);
+  head.add(bridge);
+
   const hairCap = new THREE.Mesh(
-    new THREE.SphereGeometry(0.16, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.45),
+    new THREE.SphereGeometry(0.146, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.42),
     hair
   );
-  hairCap.position.y = 0.02;
+  hairCap.position.y = 0.03;
   head.add(hairCap);
 
   const label = makeLabel(info.name);
-  label.position.y = 0.32;
+  label.position.y = 0.36;
   head.add(label);
 
+  // Bras (cylindres entre épaule et main, mis à jour à chaque image)
+  const armGeo = new THREE.CylinderGeometry(0.05, 0.042, 1, 10);
+  const armL = new THREE.Mesh(armGeo, suit);
+  const armR = new THREE.Mesh(armGeo, suit);
+  group.add(armL, armR);
+
   // Mains (sphères de peau)
-  const hl = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), skin);
+  const hl = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), skin);
   const hr = hl.clone();
+  hl.position.set(-0.3, 0.95, -0.15);
+  hr.position.set(0.3, 0.95, -0.15);
   group.add(hl, hr);
 
   scene.add(group);
   const a = {
-    group, head, hl, hr,
+    group, head, hl, hr, armL, armR,
     userData: {
-      tb: new THREE.Vector3(), th: 1.5, tyaw: 0,
-      tl: new THREE.Vector3(), tr: new THREE.Vector3(),
+      tb: new THREE.Vector3(), th: 1.64, tyaw: 0,
+      tl: new THREE.Vector3(-0.3, 0.95, -0.15), tr: new THREE.Vector3(0.3, 0.95, -0.15),
     },
   };
   remotes.set(id, a);
@@ -351,6 +416,8 @@ function updateRemote(a) {
   a.head.rotation.y += d * 0.3;
   a.hl.position.lerp(u.tl.clone().sub(a.group.position), 0.3);
   a.hr.position.lerp(u.tr.clone().sub(a.group.position), 0.3);
+  placeBetween(a.armL, SHOULDER_L, a.hl.position);
+  placeBetween(a.armR, SHOULDER_R, a.hr.position);
 }
 
 // ---------- Entrée dans le monde ----------
