@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Backrooms VR Lobby</title>
+  <style>
+    body { margin: 0; background: #1a1600; font-family: system-ui, sans-serif; color: #f5e9a0; overflow: hidden; }
+    #menu { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+            background: radial-gradient(circle at 50% 40%, #4a4214, #0d0b03); z-index: 10; }
+    .card { background: rgba(20, 18, 6, .92); border: 1px solid #c9b43a; border-radius: 12px;
+            padding: 24px; width: min(420px, 90vw); box-sizing: border-box; }
+    h1 { margin: 0 0 14px; font-size: 26px; letter-spacing: 3px; }
+    input { width: 100%; box-sizing: border-box; padding: 10px; margin: 6px 0; background: #000; color: #fff;
+            border: 1px solid #666; border-radius: 6px; font-size: 16px; text-transform: none; }
+    button { padding: 10px 14px; margin: 4px 4px 4px 0; background: #c9b43a; color: #111; border: 0;
+             border-radius: 6px; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .35; cursor: default; }
+    #players li { margin: 4px 0; font-size: 17px; }
+    #err { color: #ff8a7a; min-height: 20px; margin-top: 8px; }
+    #status { font-size: 13px; opacity: .75; }
+    .hidden { display: none !important; }
+    #hud { position: fixed; top: 8px; left: 8px; font-size: 14px; opacity: .8; pointer-events: none; z-index: 5; }
+  </style>
+</head>
+<body>
+  <div id="menu">
+    <div class="card">
+      <h1>BACKROOMS LOBBY</h1>
+
+      <div id="join-view">
+        <input id="name" placeholder="Ton pseudo" maxlength="16">
+        <button id="create">Créer un salon</button>
+        <input id="code" placeholder="Code du salon (ex : K7QF2)" maxlength="5">
+        <button id="join">Rejoindre</button>
+      </div>
+
+      <div id="room-view" class="hidden">
+        <p>Code du salon : <b id="roomcode" style="font-size:22px;letter-spacing:4px"></b>
+          <button id="copy">Copier</button></p>
+        <p>Joueurs :</p>
+        <ul id="players"></ul>
+        <button id="start" class="hidden">Lancer la partie</button>
+        <p>
+          <button id="vr" disabled>Entrer en VR</button>
+          <button id="desk" disabled>Mode ordinateur</button>
+        </p>
+        <p id="status"></p>
+      </div>
+
+      <div id="err"></div>
+    </div>
+  </div>
+
+  <div id="hud" class="hidden">ZQSD / WASD : marcher · Souris : regarder · Échap : libérer la souris</div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
